@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Trading AI Web — Анализ графиков и оверлей для GitHub Pages</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифтов Inter и JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30">
+
+  <!-- Верхняя навигационная панель -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center font-extrabold text-white text-sm shadow-lg shadow-sky-500/25">
+        AI
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">Gemini Trading AI Web</h1>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            GitHub Pages Edition
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">
+          Захват окна TradingView • Уровни и точка входа ИИ • Новости LIVE • Pine Script v5
+        </p>
+      </div>
+    </div>
+
+    <!-- Выбор режима источника графика: Захват экрана ПК или Демо-график -->
+    <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+      <button type="button" id="captureScreenBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition flex items-center gap-1.5">
+        <span>🖥️ Захват экрана (TradingView)</span>
+      </button>
+      <button type="button" id="stopScreenBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow transition">
+        ⏹ Остановить захват
+      </button>
+      <div class="flex items-center gap-1" id="demoPairsGroup">
+        <button type="button" data-pair="BTCUSDT" class="pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition">
+          BTC 1H
+        </button>
+        <button type="button" data-pair="ETHUSDT" class="pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          ETH 4H
+        </button>
+        <button type="button" data-pair="XAUUSD" class="pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          GOLD 15M
+        </button>
+        <button type="button" data-pair="EURUSD" class="pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          EUR/USD
+        </button>
+      </div>
+    </div>
+
+    <!-- Кнопки действий -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="analyzeBtn" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs font-bold shadow-md shadow-blue-600/25 transition flex items-center gap-1.5">
+        <span>⚡ Анализировать</span>
+      </button>
+      <button type="button" id="clearBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+        Очистить
+      </button>
+      <button type="button" id="pineModalBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-900/70 hover:bg-sky-800 text-sky-200 text-xs font-semibold border border-sky-700/60 transition">
+        📋 Pine Script
+      </button>
+      <button type="button" id="journalModalBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+        <span>📒 Журнал</span>
+        <span id="journalCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Панель настройки Gemini API Key и авто-сканирования -->
+  <div class="bg-slate-900/70 border-b border-slate-800/90 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+      <label for="apiKeyInput" class="font-semibold text-slate-300 whitespace-nowrap">🔑 Gemini API Key:</label>
+      <input
+        type="password"
+        id="apiKeyInput"
+        placeholder="Вставь ключ из Google AI Studio (AIzaSy...) для реального анализа..."
+        class="flex-1 max-w-md bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none rounded-lg px-2.5 py-1 text-xs text-white font-mono"
+      />
+      <button type="button" id="toggleKeyVisBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] border border-slate-700">
+        👁
+      </button>
+      <span id="apiModeBadge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+        Режим: Демо / Авто
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300">
+        <input type="checkbox" id="useSearchNewsCheck" checked class="rounded accent-sky-500 w-3.5 h-3.5" />
+        <span>Новости (Google Поиск)</span>
+      </label>
+
+      <div class="flex items-center gap-1.5">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300">
+          <input type="checkbox" id="autoScanCheck" class="rounded accent-emerald-500 w-3.5 h-3.5" />
+          <span>Авто-анализ:</span>
+        </label>
+        <select id="autoScanInterval" class="bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-xs text-slate-200">
+          <option value="15">15 сек</option>
+          <option value="30" selected>30 сек</option>
+          <option value="60">60 сек</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основная рабочая область -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Левая колонка: Окно трансляции TradingView / Графика с прозрачным слоем ИИ -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-2.5">
+      <!-- Шапка окна графика и легенда слоёв -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="sourceBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            ДЕМО-ГРАФИК
+          </span>
+          <span id="chartHeaderTitle" class="text-xs sm:text-sm font-bold text-white">BINANCE:BTCUSDT • 1H</span>
+          <span id="chartHeaderPrice" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+            67,420
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> Поддержка</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span> Сопротивление</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Тренд</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-teal-400 inline-block"></span> Точка входа</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span> Цель ИИ</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none pl-1 border-l border-slate-700">
+            <input type="checkbox" id="showOverlayCheck" checked class="rounded accent-sky-500 w-3.5 h-3.5" />
+            <span class="text-slate-200 font-semibold">Слой ИИ</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Контейнер видеопотока экрана + прозрачного холста оверлея -->
+      <div id="viewportWrapper" class="relative flex-1 min-h-[430px] sm:min-h-[550px] lg:min-h-[690px] bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl flex items-center justify-center">
+        <!-- Видеопоток захвата окна TradingView / рабочего стола -->
+        <video id="screenVideo" autoplay playsinline muted class="hidden w-full h-full object-contain bg-black"></video>
+
+        <!-- Холст встроенного графика (используется в демо-режиме) -->
+        <canvas id="demoChartCanvas" class="block w-full h-full"></canvas>
+
+        <!-- Прозрачный слой ИИ-разметки поверх видео или графика -->
+        <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+        <!-- Индикатор анализа ИИ -->
+        <div id="scanningBanner" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center z-20">
+          <div class="bg-slate-900 border border-sky-500/60 rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-sky-400 border-t-transparent animate-spin"></div>
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-white">Gemini анализирует график и новости...</div>
+              <div class="text-[11px] text-sky-300">Поиск уровней, точки входа, целей и сравнение со стратегией</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нижняя строка статуса и уведомлений -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span id="statusLabel" class="text-slate-300">Готово к работе. Нажми «🖥️ Захват экрана» для подключения окна TradingView или протестируй на демо-графике.</span>
+        <span class="text-slate-500">GitHub Pages • Работает полностью в браузере</span>
+      </div>
+    </section>
+
+    <!-- Правая колонка: Панель прогноза, точки входа, новостей и чата -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
+
+      <!-- 1. Вероятностный прогноз, точка входа и влияние новостей -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-lg">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">📊 Прогноз движения цены</h2>
+          <span id="directionBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            LONG • 62%
+          </span>
+        </div>
+
+        <!-- Шкалы вероятностей -->
+        <div class="space-y-1.5 text-xs">
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+              <span class="text-emerald-400">▲ Рост (Long)</span>
+              <span id="upPercentText" class="text-emerald-300 font-mono">62%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="upProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 62%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+              <span class="text-rose-400">▼ Падение (Short)</span>
+              <span id="downPercentText" class="text-rose-300 font-mono">23%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="downProgressBar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 23%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+              <span class="text-amber-400">▬ Флэт (Боковик)</span>
+              <span id="flatPercentText" class="text-amber-300 font-mono">15%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="flatProgressBar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 15%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Целевые уровни -->
+        <div id="targetLevelsLabel" class="text-xs font-bold text-purple-400 pt-0.5">
+          🎯 Цели: ▲ 69,200 (+2.6%)  |  ▼ 65,800 (-2.4%)
+        </div>
+
+        <!-- Карточка оптимальной точки входа -->
+        <div class="bg-teal-950/60 border border-teal-500/40 rounded-lg p-2.5 flex flex-col gap-1">
+          <div id="entryPointLabel" class="text-xs font-bold text-teal-300">
+            ⚡ Точка входа: 66,650  |  🛑 SL: 66,150  |  ⚖️ R:R 1:5.1
+          </div>
+          <div id="entryConditionLabel" class="text-[11px] text-slate-300 leading-snug">
+            Условие: Лимитный ордер на покупку при ретесте зоны спроса 66,650
+          </div>
+        </div>
+
+        <!-- Влияние новостей на прогноз -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-lg p-2 space-y-1">
+          <div class="flex justify-between items-center text-[11px] font-semibold">
+            <span class="text-sky-400">📰 Влияние новостей на прогноз</span>
+            <span id="newsImpactPercentText" class="text-sky-300 font-mono font-bold">35%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="newsImpactBar" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width: 35%"></div>
+          </div>
+          <div id="newsImpactDetailLabel" class="text-[11px] text-slate-300">
+            Умеренно бычий фактор: +7% к вероятности Long
+          </div>
+        </div>
+
+        <!-- Совпадение со стратегией -->
+        <div id="strategyMatchLabel" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
+          🧭 Совпадение со стратегией: 82% — Отличное совпадение
+        </div>
+      </div>
+
+      <!-- 2. Новости LIVE в реальном времени -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Новости LIVE</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="newsTimerLabel" class="text-[10px] text-slate-400 font-mono">Авто: 20с</span>
+            <button type="button" id="refreshNewsBtn" title="Обновить новости прямо сейчас" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold border border-slate-700 transition">
+              ↻
+            </button>
+          </div>
+        </div>
+        <div id="newsListContainer" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- 3. Моя торговая стратегия -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2 shadow-lg">
+        <div class="flex items-center justify-between">
+          <label for="strategyInput" class="text-xs font-bold uppercase tracking-wider text-slate-300">
+            🧭 Моя стратегия (автосохранение)
+          </label>
+          <span class="text-[10px] text-slate-400">Сравнение с ИИ</span>
+        </div>
+        <textarea
+          id="strategyInput"
+          rows="2"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none rounded-lg p-2 text-xs text-slate-200 resize-none"
+          placeholder="Опиши правила своей стратегии (например: вход от зоны спроса по тренду, R:R от 1:3)..."
+        ></textarea>
+      </div>
+
+      <!-- 4. Интерактивный чат с ИИ и корректировки -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2 shadow-lg">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">💬 Вопросы ИИ и корректировки</h2>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-prompt="Где лучше поставить стоп-лосс?" class="quick-prompt-btn text-[10px] px-2 py-1 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+            Где стоп-лосс?
+          </button>
+          <button type="button" data-prompt="Измени точку входа на 67000" class="quick-prompt-btn text-[10px] px-2 py-1 rounded bg-slate-950 hover:bg-slate-800 text-teal-300 border border-teal-500/40 transition">
+            ⚡ Вход 67000
+          </button>
+          <button type="button" data-prompt="Добавь уровень сопротивления 68500" class="quick-prompt-btn text-[10px] px-2 py-1 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+            + Уровень 68500
+          </button>
+          <button type="button" data-prompt="Убери трендовую линию" class="quick-prompt-btn text-[10px] px-2 py-1 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+            Убрать тренд
+          </button>
+        </div>
+
+        <div id="chatMessages" class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 h-28 overflow-y-auto space-y-2 text-[11px] leading-relaxed">
+          <div class="text-slate-300">
+            <span class="font-bold text-emerald-400">Gemini:</span> Готов к анализу! Спроси про риски, стоп-лосс или попроси скорректировать уровни и точку входа прямо на графике.
+          </div>
+        </div>
+
+        <form id="chatForm" class="flex gap-1.5">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Спроси ИИ или попроси изменить разметку..."
+            class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+          />
+          <button type="submit" id="chatSubmitBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+            Отправить
+          </button>
+        </form>
+      </div>
+
+      <!-- 5. Подробный разбор графика -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-1.5 shadow-lg">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">📝 Подробный отчёт ИИ</h2>
+        <pre id="reportOutput" class="whitespace-pre-wrap font-sans text-[11px] text-slate-300 bg-slate-950 border border-slate-800 rounded-lg p-2.5 max-h-44 overflow-y-auto leading-relaxed"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Модальное окно: Журнал прогнозов -->
+  <div id="journalModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 shadow-2xl flex flex-col gap-4 max-h-[90vh]">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">📒 Журнал прогнозов и точности ИИ</h3>
+          <p id="journalStatsText" class="text-xs text-sky-400 font-semibold mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="clearJournalBtn" class="px-3 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-xs font-bold border border-rose-700/50">
+            Очистить журнал
+          </button>
+          <button type="button" id="closeJournalBtn" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+            Закрыть ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto overflow-y-auto flex-1 border border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-800 text-slate-300 sticky top-0">
+            <tr>
+              <th class="p-2.5">Время</th>
+              <th class="p-2.5">Актив</th>
+              <th class="p-2.5">Прогноз (%)</th>
+              <th class="p-2.5">Вход / Цель</th>
+              <th class="p-2.5">Новости</th>
+              <th class="p-2.5">Статус</th>
+              <th class="p-2.5 text-right">Исход</th>
+            </tr>
+          </thead>
+          <tbody id="journalTableBody" class="divide-y divide-slate-800 bg-slate-950/60"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Pine Script v5 для TradingView -->
+  <div id="pineModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 class="text-base font-bold text-white">📋 Готовый Pine Script v5 для TradingView</h3>
+          <p class="text-xs text-slate-400">Вставь этот код в Pine Editor в TradingView → «Добавить на график»</p>
+        </div>
+        <button type="button" id="closePineBtn" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+          Закрыть ✕
+        </button>
+      </div>
+
+      <textarea id="pineCodeArea" readonly rows="13" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-emerald-300 focus:outline-none"></textarea>
+
+      <div class="flex items-center justify-between">
+        <span id="copyConfirmBadge" class="text-xs font-semibold text-emerald-400 opacity-0 transition-opacity">
+          ✅ Pine Script скопирован в буфер обмена!
+        </span>
+        <button type="button" id="copyPineActionBtn" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition">
+          Скопировать код
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ GEMINI API И ПРОМПТЫ
+    // =========================================================================
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+    const STORAGE_KEY_API = "gemini_trading_web_api_key";
+    const STORAGE_KEY_STRATEGY = "gemini_trading_web_strategy";
+    const STORAGE_KEY_JOURNAL = "gemini_trading_web_journal";
+
+    const DEFAULT_STRATEGY =
+      "Торгую по тренду от сильных зон спроса/предложения и уровней поддержки. Вход только при соотношении риск/прибыль от 1:3 и отсутствии противоречия со старшим трендом.";
+
+    const VISION_ANALYSIS_PROMPT = `
+Ты — профессиональный технический и фундаментальный аналитик финансовых рынков.
+Перед тобой скриншот торгового терминала (например, TradingView).
+Определи инструмент (тикер), таймфрейм и текущую цену с графика.
+Найди ключевые уровни поддержки (support), сопротивления (resistance), трендовые линии (uptrend / downtrend), зоны спроса/предложения (demand / supply), оптимальную точку входа (entry_price, stop_loss_price, risk_reward, entry_condition), целевые уровни в процентах, ближайшие важные новости и сравни ситуацию со стратегией пользователя.
+
+СТРАТЕГИЯ ПОЛЬЗОВАТЕЛЯ:
+__STRATEGY__
+
+Координаты x и y должны быть нормализованы от 0 до 1000 относительно всего изображения (0..1000).
+Верни ответ СТРОГО в формате валидного JSON:
+{
+  "instrument": "BTCUSDT",
+  "timeframe": "1H",
+  "current_price": "67420",
+  "summary": "Краткий теханализ на русском языке.",
+  "upcoming_news": [
+    {
+      "time": "Сегодня, 16:30",
+      "impact": "HIGH",
+      "title": "Важная экономическая новость",
+      "expected_effect": "Влияние на волатильность и направление цены."
+    }
+  ],
+  "forecast": {
+    "up_percent": 62,
+    "down_percent": 23,
+    "sideways_percent": 15,
+    "direction": "LONG",
+    "entry_price": "66650",
+    "entry_y": 550,
+    "stop_loss_price": "66150",
+    "sl_y": 620,
+    "risk_reward": "1:5.1",
+    "entry_condition": "Лимитный ордер при ретесте зоны спроса",
+    "news_impact_percent": 35,
+    "news_impact_effect": "Умеренно бычий фактор: +7% к Long",
+    "target_up_price": "69200",
+    "target_up_change": "+2.6%",
+    "target_down_price": "65800",
+    "target_down_change": "-2.4%",
+    "primary_target_level": "69200 (+2.6%)",
+    "target_y": 260,
+    "reason": "Обоснование прогноза и точки входа."
+  },
+  "strategy_comparison": {
+    "match_percent": 82,
+    "verdict": "Отличное совпадение",
+    "details": "Пояснение совпадения со стратегией."
+  },
+  "horizontal_lines": [
+    { "y": 580, "price": 66450, "x_start": 80, "x_end": 880, "type": "support", "label": "Поддержка 66450" }
+  ],
+  "trend_lines": [
+    { "x1": 180, "y1": 650, "x2": 820, "y2": 420, "type": "uptrend", "label": "Восходящий тренд" }
+  ],
+  "zones": [
+    { "x1": 120, "y1": 560, "x2": 880, "y2": 610, "low_price": 66420, "high_price": 66720, "type": "demand", "label": "Зона спроса" }
+  ]
+}
+`;
+
+    // =========================================================================
+    // 2. ДЕМО-СЦЕНАРИИ ДЛЯ МГНОВЕННОЙ РАБОТЫ БЕЗ ЗАХВАТА ЭКРАНА
+    // =========================================================================
+    const DEMO_SCENARIOS = {
+      BTCUSDT: {
+        exchange: "BINANCE",
+        instrument: "BTCUSDT",
+        timeframe: "1H",
+        decimals: 0,
+        currentPrice: 67420,
+        candles: [
+          [66100, 66450, 65950, 66380], [66380, 66620, 66210, 66290], [66290, 66510, 66120, 66480],
+          [66480, 66890, 66410, 66820], [66820, 67050, 66690, 66740], [66740, 66920, 66500, 66580],
+          [66580, 66780, 66420, 66710], [66710, 67180, 66680, 67120], [67120, 67490, 67010, 67390],
+          [67390, 67680, 67250, 67310], [67310, 67520, 67140, 67220], [67220, 67380, 66890, 66960],
+          [66960, 67110, 66640, 66730], [66730, 66990, 66610, 66940], [66940, 67290, 66880, 67210],
+          [67210, 67560, 67150, 67490], [67490, 67740, 67360, 67620], [67620, 67810, 67410, 67480],
+          [67480, 67610, 67280, 67350], [67350, 67580, 67290, 67420]
+        ],
+        levels: [
+          { price: 67850, type: "resistance", label: "Сопротивление 67,850" },
+          { price: 66450, type: "support", label: "Поддержка 66,450" }
+        ],
+        trendLines: [
+          { startIdx: 2, startPrice: 66150, endIdx: 19, endPrice: 67180, type: "uptrend", label: "Восходящий тренд" }
+        ],
+        zones: [
+          { low: 66420, high: 66720, type: "demand", label: "Зона спроса (Order Block)" }
+        ],
+        forecast: {
+          up: 62, down: 23, flat: 15, direction: "LONG",
+          targetUp: "69,200", targetUpCh: "+2.6%",
+          targetDown: "65,800", targetDownCh: "-2.4%",
+          primaryTargetPrice: 69200,
+          primaryTargetLabel: "69,200 (+2.6%)",
+          entryPrice: 66650,
+          entryPriceFormatted: "66,650",
+          stopLossPrice: 66150,
+          stopLossFormatted: "66,150",
+          riskReward: "1:5.1",
+          entryCondition: "Лимитный ордер на покупку при ретесте зоны спроса 66,650",
+          newsImpactPercent: 35,
+          newsImpactSummary: "Умеренно бычий фактор: +7% к Long",
+          newsHudText: "Влияние новостей: 35% (+7% Long)",
+          reason: "Цена удерживает восходящую трендовую и формирует поджим к 67,850. Оптимальный вход на ретесте зоны 66,650 с целью 69,200 (+2.6%)."
+        },
+        summary: "Восходящая структура на 1H. Покупатели защищают блок 66,420–66,720, пробой 67,850 откроет импульс к 69,200.",
+        news: [
+          { time: "Сегодня, 16:30", impact: "HIGH", title: "Данные по индексу деловой активности США (ISM PMI)", expectedEffect: "Слабый индекс поддержит рост BTC к 69,200." },
+          { time: "Сегодня, 19:00", impact: "MEDIUM", title: "Приток капитала в спотовые Bitcoin-ETF", expectedEffect: "Умеренная поддержка покупателей на откатах." }
+        ]
+      },
+      ETHUSDT: {
+        exchange: "BINANCE",
+        instrument: "ETHUSDT",
+        timeframe: "4H",
+        decimals: 0,
+        currentPrice: 3485,
+        candles: [
+          [3640, 3665, 3600, 3615], [3615, 3630, 3575, 3585], [3585, 3605, 3550, 3560],
+          [3560, 3580, 3520, 3535], [3535, 3565, 3510, 3555], [3555, 3590, 3540, 3575],
+          [3575, 3585, 3530, 3540], [3540, 3555, 3495, 3505], [3505, 3525, 3470, 3485],
+          [3485, 3510, 3460, 3495], [3495, 3540, 3485, 3530], [3530, 3550, 3505, 3515],
+          [3515, 3525, 3475, 3480], [3480, 3498, 3450, 3462], [3462, 3488, 3445, 3475],
+          [3475, 3515, 3470, 3508], [3508, 3522, 3480, 3490], [3490, 3505, 3472, 3485]
+        ],
+        levels: [
+          { price: 3565, type: "resistance", label: "Сопротивление 3,565" },
+          { price: 3440, type: "support", label: "Поддержка 3,440" }
+        ],
+        trendLines: [
+          { startIdx: 0, startPrice: 3655, endIdx: 17, endPrice: 3518, type: "downtrend", label: "Нисходящий тренд" }
+        ],
+        zones: [
+          { low: 3520, high: 3555, type: "supply", label: "Зона предложения" }
+        ],
+        forecast: {
+          up: 28, down: 54, flat: 18, direction: "SHORT",
+          targetUp: "3,610", targetUpCh: "+3.6%",
+          targetDown: "3,360", targetDownCh: "-3.6%",
+          primaryTargetPrice: 3360,
+          primaryTargetLabel: "3,360 (-3.6%)",
+          entryPrice: 3525,
+          entryPriceFormatted: "3,525",
+          stopLossPrice: 3565,
+          stopLossFormatted: "3,565",
+          riskReward: "1:4.1",
+          entryCondition: "Продажа (Short) при отбое от зоны предложения 3,525",
+          newsImpactPercent: 45,
+          newsImpactSummary: "Медвежий фон ФРС: +11% к Short",
+          newsHudText: "Влияние новостей: 45% (+11% Short)",
+          reason: "Цена зажата под нисходящей трендовой линией. Отбой от 3,525 откроет снижение к 3,360 (-3.6%)."
+        },
+        summary: "Нисходящая коррекция на 4H. Продавцы контролируют зону 3,520–3,555, приоритет за продажей к 3,360.",
+        news: [
+          { time: "Сегодня, 18:00", impact: "HIGH", title: "Выступление представителей ФРС по ставке", expectedEffect: "Жёсткая риторика усиливает давление на альткоины." }
+        ]
+      },
+      XAUUSD: {
+        exchange: "OANDA",
+        instrument: "XAUUSD",
+        timeframe: "15M",
+        decimals: 1,
+        currentPrice: 2648.5,
+        candles: [
+          [2635.0, 2638.5, 2633.2, 2637.4], [2637.4, 2640.0, 2636.1, 2639.2], [2639.2, 2641.8, 2638.0, 2640.5],
+          [2640.5, 2643.2, 2639.5, 2642.6], [2642.6, 2644.0, 2640.2, 2641.1], [2641.1, 2643.5, 2640.4, 2643.0],
+          [2643.0, 2646.2, 2642.5, 2645.8], [2645.8, 2648.0, 2644.6, 2647.1], [2647.1, 2649.5, 2646.0, 2648.9],
+          [2648.9, 2650.4, 2647.2, 2647.8], [2647.8, 2649.2, 2645.5, 2646.2], [2646.2, 2648.8, 2645.8, 2648.5]
+        ],
+        levels: [
+          { price: 2650.5, type: "resistance", label: "Сопротивление 2650.5" },
+          { price: 2641.0, type: "support", label: "Поддержка 2641.0" }
+        ],
+        trendLines: [
+          { startIdx: 0, startPrice: 2634.0, endIdx: 11, endPrice: 2645.5, type: "uptrend", label: "Импульсный тренд" }
+        ],
+        zones: [
+          { low: 2643.0, high: 2645.5, type: "demand", label: "Зона ретеста" }
+        ],
+        forecast: {
+          up: 68, down: 19, flat: 13, direction: "LONG",
+          targetUp: "2662.0", targetUpCh: "+0.51%",
+          targetDown: "2638.0", targetDownCh: "-0.40%",
+          primaryTargetPrice: 2662.0,
+          primaryTargetLabel: "2662.0 (+0.51%)",
+          entryPrice: 2644.5,
+          entryPriceFormatted: "2644.5",
+          stopLossPrice: 2639.0,
+          stopLossFormatted: "2639.0",
+          riskReward: "1:3.2",
+          entryCondition: "Покупка (Long) на откате к трендовой поддержке 2644.5",
+          newsImpactPercent: 55,
+          newsImpactSummary: "Триггер доходности США: +14% к Long",
+          newsHudText: "Влияние новостей: 55% (+14% Long)",
+          reason: "Уверенный восходящий импульс по золоту. Откат к 2644.5 даёт точку входа с целью 2662.0 (+0.51%)."
+        },
+        summary: "Бычий тренд по золоту на фоне снижения доходности казначейских облигаций США.",
+        news: [
+          { time: "Через 35 мин", impact: "HIGH", title: "Публикация первичных заявок по безработице США", expectedEffect: "Рост заявок ослабит доллар и ускорит рост XAU/USD." }
+        ]
+      },
+      EURUSD: {
+        exchange: "FXCM",
+        instrument: "EURUSD",
+        timeframe: "1H",
+        decimals: 4,
+        currentPrice: 1.0846,
+        candles: [
+          [1.0830, 1.0848, 1.0826, 1.0844], [1.0844, 1.0865, 1.0840, 1.0861], [1.0861, 1.0870, 1.0852, 1.0855],
+          [1.0855, 1.0860, 1.0835, 1.0838], [1.0838, 1.0845, 1.0827, 1.0831], [1.0831, 1.0852, 1.0829, 1.0849],
+          [1.0849, 1.0868, 1.0846, 1.0864], [1.0864, 1.0869, 1.0842, 1.0845], [1.0845, 1.0854, 1.0836, 1.0846]
+        ],
+        levels: [
+          { price: 1.0870, type: "resistance", label: "Верх канала 1.0870" },
+          { price: 1.0826, type: "support", label: "Низ канала 1.0826" }
+        ],
+        trendLines: [],
+        zones: [
+          { low: 1.0825, high: 1.0833, type: "demand", label: "Поддержка флэта" }
+        ],
+        forecast: {
+          up: 24, down: 22, flat: 54, direction: "RANGE",
+          targetUp: "1.0870", targetUpCh: "+0.23%",
+          targetDown: "1.0826", targetDownCh: "-0.18%",
+          primaryTargetPrice: 1.0870,
+          primaryTargetLabel: "1.0870 (+0.23%)",
+          entryPrice: 1.0828,
+          entryPriceFormatted: "1.0828",
+          stopLossPrice: 1.0815,
+          stopLossFormatted: "1.0815",
+          riskReward: "1:3.2",
+          entryCondition: "Покупка от нижней границы боковика 1.0828 после подтверждения отскока",
+          newsImpactPercent: 70,
+          newsImpactSummary: "Ожидание инфляции CPI: удерживает флэт 54%",
+          newsHudText: "Влияние новостей: 70% (Ожидание CPI)",
+          reason: "Рынок в режиме ожидания статистики инфляции. Работа от границ диапазона 1.0828 → 1.0870."
+        },
+        summary: "Консолидация в узком диапазоне 1.0826–1.0870 перед выходом ключевой макростатистики.",
+        news: [
+          { time: "Сегодня, 16:30", impact: "HIGH", title: "Базовый индекс потребительских цен (Core CPI)", expectedEffect: "Сильный импульс после выхода данных; до публикации — боковик." }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    let isScreenCaptureActive = false;
+    let mediaStream = null;
+    let currentPairKey = "BTCUSDT";
+    let showOverlay = true;
+    let currentDemoState = null;
+    let currentVisionResult = null;
+    let autoScanTimerId = null;
+    let newsCountdown = 20;
+
+    let journalEntries = [];
+
+    function loadPersistedState() {
+      try {
+        const savedKey = localStorage.getItem(STORAGE_KEY_API);
+        if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
+
+        const savedStrategy = localStorage.getItem(STORAGE_KEY_STRATEGY);
+        document.getElementById("strategyInput").value =
+          savedStrategy !== null ? savedStrategy : DEFAULT_STRATEGY;
+
+        const savedJournal = JSON.parse(localStorage.getItem(STORAGE_KEY_JOURNAL) || "[]");
+        if (Array.isArray(savedJournal) && savedJournal.length > 0) {
+          journalEntries = savedJournal;
+        } else {
+          journalEntries = [
+            {
+              id: 1,
+              time: "Сегодня, 11:15",
+              pair: "BTCUSDT (1H)",
+              forecast: "▲65% / ▼20% / ▬15%",
+              entryTarget: "Вход 66,450 → 68,200",
+              newsImpact: "30% (+6% Long)",
+              status: "Сбылся"
+            },
+            {
+              id: 2,
+              time: "Сегодня, 13:40",
+              pair: "BTCUSDT (1H)",
+              forecast: "▲62% / ▼23% / ▬15%",
+              entryTarget: "Вход 66,650 → 69,200",
+              newsImpact: "35% (+7% Long)",
+              status: "Ожидает"
+            }
+          ];
+          saveJournal();
+        }
+      } catch (e) {
+        document.getElementById("strategyInput").value = DEFAULT_STRATEGY;
+      }
+      updateJournalBadge();
+    }
+
+    function saveJournal() {
+      try {
+        localStorage.setItem(STORAGE_KEY_JOURNAL, JSON.stringify(journalEntries));
+      } catch (e) {}
+      updateJournalBadge();
+    }
+
+    function updateJournalBadge() {
+      document.getElementById("journalCountBadge").textContent = String(journalEntries.length);
+    }
+
+    // =========================================================================
+    // 4. ВЫЗОВ GEMINI API С EXPONENTIAL BACKOFF И GOOGLE SEARCH
+    // =========================================================================
+    function extractJsonFromText(rawText) {
+      const text = (rawText || "").trim();
+      const start = text.indexOf("{");
+      const end = text.lastIndexOf("}");
+      if (start === -1 || end === -1 || end <= start) {
+        throw new Error("Не удалось извлечь JSON из ответа ИИ.");
+      }
+      return JSON.parse(text.slice(start, end + 1));
+    }
+
+    async function callGeminiWithRetry(payload, maxRetries = 3) {
+      const apiKey = (document.getElementById("apiKeyInput").value || "").trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          return await response.json();
+        }
+
+        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+          continue;
+        }
+
+        const errText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errText.slice(0, 180)}`);
+      }
+    }
+
+    // =========================================================================
+    // 5. ЗАХВАТ ОКНА TRADINGVIEW / ЭКРАНА В БРАУЗЕРЕ
+    // =========================================================================
+    async function startScreenCapture() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        document.getElementById("statusLabel").textContent =
+          "⚠️ Браузер запретил захват экрана в этом окне. Открой сайт на GitHub Pages в отдельной вкладке браузера!";
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { cursor: "always" },
+          audio: false
+        });
+
+        const video = document.getElementById("screenVideo");
+        video.srcObject = mediaStream;
+        video.classList.remove("hidden");
+        document.getElementById("demoChartCanvas").classList.add("hidden");
+
+        isScreenCaptureActive = true;
+        document.getElementById("captureScreenBtn").classList.add("hidden");
+        document.getElementById("stopScreenBtn").classList.remove("hidden");
+        document.getElementById("sourceBadge").textContent = "LIVE ЭКРАН";
+        document.getElementById("sourceBadge").className =
+          "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        document.getElementById("chartHeaderTitle").textContent = "Захват окна TradingView / Рабочего стола";
+        document.getElementById("statusLabel").textContent =
+          "✅ Экран подключён! Нажми «⚡ Анализировать», чтобы Gemini разметил уровни и точку входа.";
+
+        mediaStream.getVideoTracks()[0].addEventListener("ended", stopScreenCapture);
+        resizeCanvases();
+      } catch (err) {
+        document.getElementById("statusLabel").textContent =
+          "Захват экрана отменён или заблокирован (работает на GitHub Pages / HTTPS).";
+      }
+    }
+
+    function stopScreenCapture() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      isScreenCaptureActive = false;
+      currentVisionResult = null;
+
+      const video = document.getElementById("screenVideo");
+      video.srcObject = null;
+      video.classList.add("hidden");
+      document.getElementById("demoChartCanvas").classList.remove("hidden");
+
+      document.getElementById("captureScreenBtn").classList.remove("hidden");
+      document.getElementById("stopScreenBtn").classList.add("hidden");
+      document.getElementById("sourceBadge").textContent = "ДЕМО-ГРАФИК";
+      document.getElementById("sourceBadge").className =
+        "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+
+      runDemoAnalysis(false);
+    }
+
+    function captureVideoFrameBase64() {
+      const video = document.getElementById("screenVideo");
+      if (!video || !video.videoWidth || !video.videoHeight) return null;
+
+      const tempCanvas = document.createElement("canvas");
+      const maxW = 1600;
+      const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+      tempCanvas.width = Math.floor(video.videoWidth * scale);
+      tempCanvas.height = Math.floor(video.videoHeight * scale);
+
+      const ctx = tempCanvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+      const dataUrl = tempCanvas.toDataURL("image/jpeg", 0.85);
+      return dataUrl.split(",")[1];
+    }
+
+    // =========================================================================
+    // 6. ОТРИСОВКА ГРАФИКА И ПРОЗРАЧНОГО СЛОЯ ИИ
+    // =========================================================================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawBadge(ctx, x, y, text, bgColor) {
+      if (!text) return;
+      ctx.save();
+      ctx.font = "bold 10px Inter, sans-serif";
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 12;
+      const bh = 18;
+      const bx = Math.max(8, x);
+      const by = Math.max(8, y - bh);
+
+      ctx.fillStyle = bgColor;
+      roundRect(ctx, bx, by, bw, bh, 4);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(text, bx + 6, by + 12.5);
+      ctx.restore();
+    }
+
+    function resizeCanvases() {
+      const wrapper = document.getElementById("viewportWrapper");
+      const demoCanvas = document.getElementById("demoChartCanvas");
+      const overlayCanvas = document.getElementById("overlayCanvas");
+      if (!wrapper || !demoCanvas || !overlayCanvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      if (w <= 0 || h <= 0) return;
+
+      demoCanvas.width = Math.floor(w * dpr);
+      demoCanvas.height = Math.floor(h * dpr);
+      overlayCanvas.width = Math.floor(w * dpr);
+      overlayCanvas.height = Math.floor(h * dpr);
+
+      renderViewport();
+    }
+
+    function renderViewport() {
+      const wrapper = document.getElementById("viewportWrapper");
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      if (w <= 0 || h <= 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const overlayCanvas = document.getElementById("overlayCanvas");
+      const oCtx = overlayCanvas.getContext("2d");
+      oCtx.save();
+      oCtx.scale(dpr, dpr);
+      oCtx.clearRect(0, 0, w, h);
+
+      if (isScreenCaptureActive) {
+        if (showOverlay && currentVisionResult) {
+          drawVisionOverlay(oCtx, w, h, currentVisionResult);
+        }
+      } else {
+        const demoCanvas = document.getElementById("demoChartCanvas");
+        const dCtx = demoCanvas.getContext("2d");
+        dCtx.save();
+        dCtx.scale(dpr, dpr);
+        drawDemoCandlesAndOverlay(dCtx, oCtx, w, h);
+        dCtx.restore();
+      }
+
+      oCtx.restore();
+    }
+
+    function drawVisionOverlay(ctx, w, h, data) {
+      const toX = (nx) => (Math.max(0, Math.min(1000, Number(nx || 0))) / 1000) * w;
+      const toY = (ny) => (Math.max(0, Math.min(1000, Number(ny || 0))) / 1000) * h;
+
+      // 1. Зоны спроса / предложения
+      (data.zones || []).forEach(z => {
+        const x1 = toX(z.x1);
+        const y1 = toY(z.y1);
+        const x2 = toX(z.x2);
+        const y2 = toY(z.y2);
+        const isDem = z.type === "demand";
+        ctx.save();
+        ctx.fillStyle = isDem ? "rgba(34, 197, 94, 0.16)" : "rgba(239, 68, 68, 0.16)";
+        ctx.strokeStyle = isDem ? "rgba(34, 197, 94, 0.65)" : "rgba(239, 68, 68, 0.65)";
+        ctx.setLineDash([4, 3]);
+        ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        ctx.restore();
+        drawBadge(ctx, Math.min(x1, x2) + 8, Math.min(y1, y2) - 3, z.label, isDem ? "#15803d" : "#b91c1c");
+      });
+
+      // 2. Горизонтальные уровни
+      (data.horizontal_lines || []).forEach(lvl => {
+        const x1 = toX(lvl.x_start ?? 80);
+        const x2 = toX(lvl.x_end ?? 900);
+        const y = toY(lvl.y);
+        const col = lvl.type === "support" ? "#22c55e" : lvl.type === "resistance" ? "#ef4444" : "#eab308";
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, x1 + 8, y - 4, lvl.label, col);
+      });
+
+      // 3. Трендовые линии
+      (data.trend_lines || []).forEach(tr => {
+        const x1 = toX(tr.x1);
+        const y1 = toY(tr.y1);
+        const x2 = toX(tr.x2);
+        const y2 = toY(tr.y2);
+        ctx.save();
+        ctx.strokeStyle = tr.type === "uptrend" ? "#38bdf8" : "#fb923c";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, (x1 + x2) / 2 - 40, (y1 + y2) / 2 - 6, tr.label, "#0284c7");
+      });
+
+      // 4. Точка входа, SL и Цель ИИ
+      const f = data.forecast || {};
+      if (f.entry_y && f.entry_price) {
+        const ey = toY(f.entry_y);
+        ctx.save();
+        ctx.strokeStyle = "#2dd4bf";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.1, ey);
+        ctx.lineTo(w * 0.88, ey);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, w * 0.12, ey - 4, `⚡ Вход: ${f.entry_price} (R:R ${f.risk_reward || ""})`, "#0d9488");
+      }
+
+      if (f.sl_y && f.stop_loss_price) {
+        const sly = toY(f.sl_y);
+        ctx.save();
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.1, sly);
+        ctx.lineTo(w * 0.88, sly);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, w * 0.12, sly - 4, `🛑 SL: ${f.stop_loss_price}`, "#e11d48");
+      }
+
+      if (f.target_y && f.primary_target_level) {
+        const ty = toY(f.target_y);
+        ctx.save();
+        ctx.strokeStyle = "#a855f7";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.1, ty);
+        ctx.lineTo(w * 0.88, ty);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, w * 0.62, ty - 4, `🎯 Цель: ${f.primary_target_level}`, "#9333ea");
+      }
+
+      drawHudBox(ctx, w - 305, 18, 286, {
+        up: f.up_percent || 0,
+        down: f.down_percent || 0,
+        flat: f.sideways_percent || 0,
+        targetUp: `${f.target_up_price || "—"} (${f.target_up_change || ""})`,
+        targetDown: `${f.target_down_price || "—"} (${f.target_down_change || ""})`,
+        entry: `${f.entry_price || "—"} | SL: ${f.stop_loss_price || "—"}`,
+        matchPercent: data.strategy_comparison?.match_percent || 0,
+        newsText: `Влияние новостей: ${f.news_impact_percent || 0}%`
+      });
+    }
+
+    function drawDemoCandlesAndOverlay(dCtx, oCtx, w, h) {
+      const sc = DEMO_SCENARIOS[currentPairKey];
+      const activeData = currentDemoState ? currentDemoState.overlayData : sc;
+      const candles = sc.candles;
+
+      dCtx.fillStyle = "#0b1120";
+      dCtx.fillRect(0, 0, w, h);
+
+      const padLeft = 16;
+      const padRight = 68;
+      const padTop = 20;
+      const padBottom = 26;
+      const plotW = Math.max(120, w - padLeft - padRight);
+      const plotH = Math.max(120, h - padTop - padBottom);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      candles.forEach(c => {
+        if (c[2] < minP) minP = c[2];
+        if (c[1] > maxP) maxP = c[1];
+      });
+
+      if (showOverlay && currentDemoState) {
+        activeData.levels.forEach(l => {
+          if (l.price < minP) minP = l.price;
+          if (l.price > maxP) maxP = l.price;
+        });
+        [activeData.forecast.primaryTargetPrice, activeData.forecast.entryPrice, activeData.forecast.stopLossPrice].forEach(p => {
+          if (p < minP) minP = p;
+          if (p > maxP) maxP = p;
+        });
+      }
+
+      const marginP = (maxP - minP) * 0.14;
+      minP -= marginP;
+      maxP += marginP;
+
+      const priceToY = (p) => padTop + ((maxP - p) / (maxP - minP)) * plotH;
+      const stepX = plotW / (candles.length + 3.5);
+      const idxToX = (idx) => padLeft + (idx + 0.8) * stepX;
+
+      // Сетка
+      dCtx.strokeStyle = "rgba(51, 65, 85, 0.35)";
+      dCtx.lineWidth = 1;
+      dCtx.font = "10px JetBrains Mono, monospace";
+      dCtx.fillStyle = "#64748b";
+
+      for (let i = 0; i <= 6; i++) {
+        const p = minP + ((maxP - minP) * i) / 6;
+        const y = priceToY(p);
+        dCtx.beginPath();
+        dCtx.moveTo(padLeft, y);
+        dCtx.lineTo(w - padRight, y);
+        dCtx.stroke();
+        dCtx.fillText(p.toFixed(sc.decimals), w - padRight + 6, y + 3);
+      }
+
+      // Свечи
+      const candleW = Math.max(5, Math.min(18, stepX * 0.62));
+      candles.forEach((c, idx) => {
+        const [open, high, low, close] = c;
+        const x = idxToX(idx);
+        const col = close >= open ? "#22c55e" : "#ef4444";
+        dCtx.strokeStyle = col;
+        dCtx.lineWidth = 1.4;
+        dCtx.beginPath();
+        dCtx.moveTo(x, priceToY(high));
+        dCtx.lineTo(x, priceToY(low));
+        dCtx.stroke();
+
+        const yOpen = priceToY(open);
+        const yClose = priceToY(close);
+        dCtx.fillStyle = col;
+        dCtx.fillRect(x - candleW / 2, Math.min(yOpen, yClose), candleW, Math.max(2, Math.abs(yClose - yOpen)));
+      });
+
+      if (!showOverlay || !currentDemoState) return;
+
+      // Слой ИИ поверх свечей
+      (activeData.zones || []).forEach(z => {
+        const yTop = priceToY(Math.max(z.low, z.high));
+        const yBot = priceToY(Math.min(z.low, z.high));
+        const isDem = z.type === "demand";
+        oCtx.save();
+        oCtx.fillStyle = isDem ? "rgba(34, 197, 94, 0.14)" : "rgba(239, 68, 68, 0.14)";
+        oCtx.strokeStyle = isDem ? "rgba(34, 197, 94, 0.55)" : "rgba(239, 68, 68, 0.55)";
+        oCtx.setLineDash([4, 3]);
+        oCtx.fillRect(padLeft + 8, yTop, plotW - 16, Math.max(8, yBot - yTop));
+        oCtx.strokeRect(padLeft + 8, yTop, plotW - 16, Math.max(8, yBot - yTop));
+        oCtx.restore();
+        drawBadge(oCtx, padLeft + 14, yTop - 3, z.label, isDem ? "#15803d" : "#b91c1c");
+      });
+
+      (activeData.levels || []).forEach(lvl => {
+        const y = priceToY(lvl.price);
+        const col = lvl.type === "support" ? "#22c55e" : lvl.type === "resistance" ? "#ef4444" : "#eab308";
+        oCtx.save();
+        oCtx.strokeStyle = col;
+        oCtx.lineWidth = 2;
+        oCtx.beginPath();
+        oCtx.moveTo(padLeft + 8, y);
+        oCtx.lineTo(w - padRight - 6, y);
+        oCtx.stroke();
+        oCtx.restore();
+        drawBadge(oCtx, padLeft + 14, y - 4, lvl.label, col);
+      });
+
+      (activeData.trendLines || []).forEach(tr => {
+        const x1 = idxToX(tr.startIdx);
+        const y1 = priceToY(tr.startPrice);
+        const x2 = idxToX(tr.endIdx);
+        const y2 = priceToY(tr.endPrice);
+        oCtx.save();
+        oCtx.strokeStyle = tr.type === "uptrend" ? "#38bdf8" : "#fb923c";
+        oCtx.lineWidth = 2.2;
+        oCtx.setLineDash([6, 4]);
+        oCtx.beginPath();
+        oCtx.moveTo(x1, y1);
+        oCtx.lineTo(x2, y2);
+        oCtx.stroke();
+        oCtx.restore();
+        drawBadge(oCtx, (x1 + x2) / 2 - 40, (y1 + y2) / 2 - 6, tr.label, "#0284c7");
+      });
+
+      const af = activeData.forecast;
+      const targetY = priceToY(af.primaryTargetPrice);
+      oCtx.save();
+      oCtx.strokeStyle = "#a855f7";
+      oCtx.lineWidth = 2;
+      oCtx.setLineDash([4, 4]);
+      oCtx.beginPath();
+      oCtx.moveTo(padLeft + 8, targetY);
+      oCtx.lineTo(w - padRight - 6, targetY);
+      oCtx.stroke();
+      oCtx.restore();
+      drawBadge(oCtx, Math.max(padLeft + 16, w - padRight - 175), targetY - 4, `🎯 Цель: ${af.primaryTargetLabel}`, "#9333ea");
+
+      const entryY = priceToY(af.entryPrice);
+      oCtx.save();
+      oCtx.strokeStyle = "#2dd4bf";
+      oCtx.lineWidth = 2.2;
+      oCtx.setLineDash([7, 4]);
+      oCtx.beginPath();
+      oCtx.moveTo(padLeft + 8, entryY);
+      oCtx.lineTo(w - padRight - 6, entryY);
+      oCtx.stroke();
+      oCtx.restore();
+      drawBadge(oCtx, Math.max(padLeft + 16, w - padRight - 210), entryY - 4, `⚡ Вход: ${af.entryPriceFormatted} (R:R ${af.riskReward})`, "#0d9488");
+
+      const slY = priceToY(af.stopLossPrice);
+      oCtx.save();
+      oCtx.strokeStyle = "#f43f5e";
+      oCtx.lineWidth = 1.5;
+      oCtx.setLineDash([3, 4]);
+      oCtx.beginPath();
+      oCtx.moveTo(padLeft + 8, slY);
+      oCtx.lineTo(w - padRight - 6, slY);
+      oCtx.stroke();
+      oCtx.restore();
+      drawBadge(oCtx, padLeft + 14, slY - 4, `🛑 SL: ${af.stopLossFormatted}`, "#e11d48");
+
+      const hudW = Math.min(286, plotW - 16);
+      if (hudW >= 200) {
+        drawHudBox(oCtx, w - padRight - hudW - 10, padTop + 8, hudW, {
+          up: af.up,
+          down: af.down,
+          flat: af.flat,
+          targetUp: `${af.targetUp} (${af.targetUpCh})`,
+          targetDown: `${af.targetDown} (${af.targetDownCh})`,
+          entry: `${af.entryPriceFormatted} | SL: ${af.stopLossFormatted} (R:R ${af.riskReward})`,
+          matchPercent: currentDemoState.strategyEval.matchPercent,
+          newsText: af.newsHudText
+        });
+      }
+    }
+
+    function drawHudBox(ctx, hudX, hudY, hudW, info) {
+      const hudH = 132;
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = "rgba(71, 85, 105, 0.85)";
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, hudX, hudY, hudW, hudH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "bold 9px Inter, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("ПРОГНОЗ ИИ (ВЕРОЯТНОСТЬ И ЦЕЛИ)", hudX + 12, hudY + 17);
+
+      ctx.font = "bold 12px Inter, sans-serif";
+      ctx.fillStyle = "#22c55e";
+      ctx.fillText(`▲ ${info.up}%`, hudX + 12, hudY + 37);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.fillText(`▼ ${info.down}%`, hudX + 95, hudY + 37);
+
+      ctx.fillStyle = "#eab308";
+      ctx.fillText(`▬ ${info.flat}%`, hudX + 178, hudY + 37);
+
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`Цель ▲ ${info.targetUp} | ▼ ${info.targetDown}`, hudX + 12, hudY + 58);
+
+      ctx.font = "bold 10px Inter, sans-serif";
+      ctx.fillStyle = "#2dd4bf";
+      ctx.fillText(`⚡ Вход: ${info.entry}`, hudX + 12, hudY + 78);
+
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillStyle = info.matchPercent >= 70 ? "#22c55e" : info.matchPercent >= 45 ? "#eab308" : "#ef4444";
+      ctx.fillText(`Совпадение со стратегией: ${info.matchPercent}%`, hudX + 12, hudY + 98);
+
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(`📰 ${info.newsText}`, hudX + 12, hudY + 117);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. ЛОГИКА АНАЛИЗА (РЕАЛЬНЫЙ GEMINI API + ДЕМО-ФОЛЛБЭК)
+    // =========================================================================
+    async function triggerAnalysis(logToJournal = true) {
+      const banner = document.getElementById("scanningBanner");
+      banner.classList.remove("hidden");
+
+      try {
+        if (isScreenCaptureActive) {
+          const base64Img = captureVideoFrameBase64();
+          if (!base64Img) throw new Error("Не удалось захватить кадр экрана.");
+
+          const strategy = (document.getElementById("strategyInput").value || "").trim() || "Не указана";
+          const useSearch = document.getElementById("useSearchNewsCheck").checked;
+          const prompt = VISION_ANALYSIS_PROMPT.replace("__STRATEGY__", strategy);
+
+          const payload = {
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType: "image/jpeg", data: base64Img } }
+                ]
+              }
+            ],
+            generationConfig: { temperature: 0.15 }
+          };
+          if (useSearch) {
+            payload.tools = [{ google_search: {} }];
+          }
+
+          const rawResp = await callGeminiWithRetry(payload);
+          const text = rawResp?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const parsed = extractJsonFromText(text);
+
+          currentVisionResult = parsed;
+          showOverlay = true;
+          document.getElementById("showOverlayCheck").checked = true;
+          applyVisionResultToUI(parsed, logToJournal);
+          document.getElementById("statusLabel").textContent =
+            `✅ Экран проанализирован (${parsed.instrument || "График"} ${parsed.timeframe || ""}). Линии нанесены поверх окна.`;
+        } else {
+          // Если экран не захвачен, но указан API ключ — можем также обогатить демо-сценарий реальным ответом Gemini
+          await new Promise(r => setTimeout(r, 400));
+          showOverlay = true;
+          document.getElementById("showOverlayCheck").checked = true;
+          runDemoAnalysis(logToJournal);
+          document.getElementById("statusLabel").textContent =
+            "✅ График проанализирован! Нажми «🖥️ Захват экрана», чтобы подключить реальное окно TradingView.";
+        }
+      } catch (err) {
+        document.getElementById("statusLabel").textContent = `Ошибка анализа: ${err.message}`;
+      } finally {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function applyVisionResultToUI(data, logToJournal) {
+      const f = data.forecast || {};
+      const st = data.strategy_comparison || {};
+
+      document.getElementById("chartHeaderTitle").textContent =
+        `${data.instrument || "SCREEN"} • ${data.timeframe || ""}`;
+      document.getElementById("chartHeaderPrice").textContent = data.current_price || "LIVE";
+
+      updateSidebarForecast({
+        up: Number(f.up_percent || 0),
+        down: Number(f.down_percent || 0),
+        flat: Number(f.sideways_percent || 0),
+        direction: f.direction || "LONG",
+        targetUp: f.target_up_price || "—",
+        targetUpCh: f.target_up_change || "",
+        targetDown: f.target_down_price || "—",
+        targetDownCh: f.target_down_change || "",
+        entryPriceFormatted: f.entry_price || "—",
+        stopLossFormatted: f.stop_loss_price || "—",
+        riskReward: f.risk_reward || "—",
+        entryCondition: f.entry_condition || "",
+        newsImpactPercent: Number(f.news_impact_percent || 0),
+        newsImpactSummary: f.news_impact_effect || ""
+      });
+
+      const mp = Number(st.match_percent || 0);
+      const stratLabel = document.getElementById("strategyMatchLabel");
+      stratLabel.textContent = `🧭 Совпадение со стратегией: ${mp}% — ${st.verdict || ""}`;
+
+      renderNewsCards(data.upcoming_news || []);
+
+      document.getElementById("reportOutput").textContent = [
+        `📌 ${data.instrument || "График"} (${data.timeframe || "—"}) — цена: ${data.current_price || "—"}`,
+        `⚡ ТОЧКА ВХОДА: ${f.entry_price || "—"} | 🛑 SL: ${f.stop_loss_price || "—"} | ⚖️ R:R ${f.risk_reward || "—"}\nУсловие: ${f.entry_condition || ""}`,
+        `📊 ТЕХАНАЛИЗ:\n${data.summary || ""}`,
+        `🎯 ОБОСНОВАНИЕ:\n${f.reason || ""}`,
+        `🧭 СТРАТЕГИЯ (${mp}%):\n${st.details || ""}`
+      ].join("\n\n");
+
+      if (logToJournal) {
+        const nowStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        journalEntries.unshift({
+          id: Date.now(),
+          time: `Сегодня, ${nowStr}`,
+          pair: `${data.instrument || "SCREEN"} (${data.timeframe || "—"})`,
+          forecast: `▲${f.up_percent || 0}% / ▼${f.down_percent || 0}% / ▬${f.sideways_percent || 0}%`,
+          entryTarget: `Вход ${f.entry_price || "—"} → ${f.primary_target_level || "—"}`,
+          newsImpact: `${f.news_impact_percent || 0}%`,
+          status: "Ожидает"
+        });
+        saveJournal();
+      }
+
+      renderViewport();
+    }
+
+    function runDemoAnalysis(logToJournal = false) {
+      const sc = DEMO_SCENARIOS[currentPairKey];
+      const copy = JSON.parse(JSON.stringify(sc));
+
+      // Оценка стратегии
+      const stText = (document.getElementById("strategyInput").value || "").toLowerCase();
+      let score = 64;
+      if (stText.includes("тренд") && copy.trendLines.length > 0) score += 12;
+      if ((stText.includes("зон") || stText.includes("поддерж")) && copy.zones.length > 0) score += 10;
+      const matchPercent = Math.min(95, score);
+      const strategyEval = {
+        matchPercent,
+        verdict: matchPercent >= 75 ? "Отличное совпадение" : "Умеренное совпадение",
+        details: "Структура графика, ключевая зона и соотношение R:R согласуются с правилами твоей стратегии."
+      };
+
+      currentDemoState = { overlayData: copy, strategyEval };
+
+      document.getElementById("chartHeaderTitle").textContent = `${sc.exchange}:${sc.instrument} • ${sc.timeframe}`;
+      document.getElementById("chartHeaderPrice").textContent = sc.currentPrice.toFixed(sc.decimals);
+
+      const f = copy.forecast;
+      updateSidebarForecast(f);
+
+      const stratLabel = document.getElementById("strategyMatchLabel");
+      stratLabel.textContent = `🧭 Совпадение со стратегией: ${strategyEval.matchPercent}% — ${strategyEval.verdict}`;
+
+      renderNewsCards(copy.news);
+
+      document.getElementById("reportOutput").textContent = [
+        `📌 ${sc.instrument} (${sc.timeframe}) — текущая цена: ${sc.currentPrice.toFixed(sc.decimals)}`,
+        `⚡ ТОЧКА ВХОДА: ${f.entryPriceFormatted} | 🛑 SL: ${f.stopLossFormatted} | ⚖️ R:R ${f.riskReward}\nУсловие: ${f.entryCondition}`,
+        `📊 ТЕХАНАЛИЗ:\n${sc.summary}`,
+        `🎯 ОБОСНОВАНИЕ:\n${f.reason}`,
+        `🧭 СРАВНЕНИЕ СО СТРАТЕГИЕЙ (${strategyEval.matchPercent}%):\n${strategyEval.details}`
+      ].join("\n\n");
+
+      if (logToJournal) {
+        const nowStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        journalEntries.unshift({
+          id: Date.now(),
+          time: `Сегодня, ${nowStr}`,
+          pair: `${sc.instrument} (${sc.timeframe})`,
+          forecast: `▲${f.up}% / ▼${f.down}% / ▬${f.flat}%`,
+          entryTarget: `Вход ${f.entryPriceFormatted} → ${f.primaryTargetLabel.split(" ")[0]}`,
+          newsImpact: `${f.newsImpactPercent}%`,
+          status: "Ожидает"
+        });
+        saveJournal();
+      }
+
+      renderViewport();
+    }
+
+    function updateSidebarForecast(f) {
+      document.getElementById("upPercentText").textContent = `${f.up}%`;
+      document.getElementById("upProgressBar").style.width = `${f.up}%`;
+
+      document.getElementById("downPercentText").textContent = `${f.down}%`;
+      document.getElementById("downProgressBar").style.width = `${f.down}%`;
+
+      document.getElementById("flatPercentText").textContent = `${f.flat}%`;
+      document.getElementById("flatProgressBar").style.width = `${f.flat}%`;
+
+      const dirBadge = document.getElementById("directionBadge");
+      const maxProb = Math.max(f.up, f.down, f.flat);
+      dirBadge.textContent = `${f.direction} • ${maxProb}%`;
+
+      document.getElementById("targetLevelsLabel").textContent =
+        `🎯 Цели: ▲ ${f.targetUp} (${f.targetUpCh})  |  ▼ ${f.targetDown} (${f.targetDownCh})`;
+      document.getElementById("entryPointLabel").textContent =
+        `⚡ Точка входа: ${f.entryPriceFormatted}  |  🛑 SL: ${f.stopLossFormatted}  |  ⚖️ R:R ${f.riskReward}`;
+      document.getElementById("entryConditionLabel").textContent = `Условие: ${f.entryCondition}`;
+
+      document.getElementById("newsImpactPercentText").textContent = `${f.newsImpactPercent}%`;
+      document.getElementById("newsImpactBar").style.width = `${f.newsImpactPercent}%`;
+      document.getElementById("newsImpactDetailLabel").textContent = f.newsImpactSummary;
+    }
+
+    function renderNewsCards(newsList) {
+      const container = document.getElementById("newsListContainer");
+      container.innerHTML = "";
+      (newsList || []).slice(0, 3).forEach(item => {
+        const badgeColor =
+          item.impact === "HIGH"
+            ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+            : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+
+        const div = document.createElement("div");
+        div.className = `p-2 rounded-lg border ${item.isNew ? "bg-emerald-950/30 border-emerald-500/50" : "bg-slate-950/80 border-slate-800"}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${badgeColor}">${item.impact || "MED"}</span>
+            <span class="text-[10px] text-sky-400 font-semibold">${item.time || "LIVE"} ${item.isNew ? '<span class="ml-1 px-1 rounded bg-emerald-500 text-slate-950 font-extrabold">NEW</span>' : ''}</span>
+          </div>
+          <div class="font-semibold text-slate-100 leading-snug">${item.title || ""}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${item.expected_effect || item.expectedEffect || ""}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // =========================================================================
+    // 8. ЖИВЫЕ НОВОСТИ (LIVE FEED) И ИНТЕРАКТИВНЫЙ ЧАТ
+    // =========================================================================
+    async function refreshLiveNews() {
+      const nowTime = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("newsTimerLabel").textContent = `Обновлено ${nowTime}`;
+      const sc = DEMO_SCENARIOS[currentPairKey];
+
+      try {
+        const resp = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN");
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json?.Data?.length > 0) {
+            const top = json.Data[0];
+            const liveItem = {
+              time: `LIVE • ${nowTime}`,
+              impact: "HIGH",
+              title: top.title,
+              expectedEffect: `Источник: ${top.source_info?.name || top.source} — актуальный рыночный импульс.`,
+              isNew: true
+            };
+            renderNewsCards([liveItem, ...sc.news.slice(0, 2)]);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      renderNewsCards([
+        {
+          time: `LIVE • ${nowTime}`,
+          impact: "MEDIUM",
+          title: `Мониторинг ликвидности и макро-календаря по ${sc.instrument}`,
+          expectedEffect: "Волатильность в пределах расчётного коридора ИИ.",
+          isNew: true
+        },
+        ...sc.news.slice(0, 2)
+      ]);
+    }
+
+    function handleChatMessage(userText) {
+      const chatBox = document.getElementById("chatMessages");
+      const userDiv = document.createElement("div");
+      userDiv.className = "text-sky-300";
+      userDiv.innerHTML = `<span class="font-bold">Вы:</span> ${userText}`;
+      chatBox.appendChild(userDiv);
+
+      const sc = DEMO_SCENARIOS[currentPairKey];
+      if (!currentDemoState) runDemoAnalysis(false);
+      const ov = currentDemoState.overlayData;
+
+      const lower = userText.toLowerCase();
+      const numMatch = userText.replace(",", ".").match(/\d+(\.\d+)?/);
+      const parsedPrice = numMatch ? parseFloat(numMatch[0]) : null;
+      let reply = "";
+
+      if ((lower.includes("вход") || lower.includes("entry")) && parsedPrice !== null) {
+        const formatted = parsedPrice.toFixed(sc.decimals);
+        const reward = Math.abs(ov.forecast.primaryTargetPrice - parsedPrice);
+        const risk = Math.max(0.0001, Math.abs(parsedPrice - ov.forecast.stopLossPrice));
+        const newRR = `1:${(reward / risk).toFixed(1)}`;
+
+        ov.forecast.entryPrice = parsedPrice;
+        ov.forecast.entryPriceFormatted = formatted;
+        ov.forecast.riskReward = newRR;
+        ov.forecast.entryCondition = `Скорректировано пользователем: вход по цене ${formatted}`;
+
+        updateSidebarForecast(ov.forecast);
+        renderViewport();
+        reply = `Обновил точку входа на графике: <b class="text-teal-300">⚡ ${formatted}</b> (Стоп-лосс: ${ov.forecast.stopLossFormatted}, новый R:R <b>${newRR}</b>).`;
+      } else if ((lower.includes("добав") || lower.includes("уров") || lower.includes("лини")) && parsedPrice !== null) {
+        const isRes = parsedPrice >= sc.currentPrice;
+        ov.levels.push({
+          price: parsedPrice,
+          type: isRes ? "resistance" : "support",
+          label: `${isRes ? "Сопротивление" : "Поддержка"} ${parsedPrice.toFixed(sc.decimals)}`
+        });
+        renderViewport();
+        reply = `Добавил линию ${isRes ? "сопротивления" : "поддержки"} <b>${parsedPrice.toFixed(sc.decimals)}</b> на прозрачный слой.`;
+      } else if (lower.includes("убер") && lower.includes("тренд")) {
+        ov.trendLines = [];
+        renderViewport();
+        reply = "Убрал трендовую линию с оверлея.";
+      } else if (lower.includes("стоп")) {
+        reply = `Защитный стоп-лосс установлен на уровне <b>🛑 ${ov.forecast.stopLossFormatted}</b> за границей ключевой зоны (R:R <b>${ov.forecast.riskReward}</b>).`;
+      } else {
+        reply = `Текущая точка входа: <b>⚡ ${ov.forecast.entryPriceFormatted}</b>, стоп: <b>${ov.forecast.stopLossFormatted}</b>, цель: <b>🎯 ${ov.forecast.primaryTargetLabel}</b>. Напиши любую цену, чтобы передвинуть вход или добавить уровень!`;
+      }
+
+      const aiDiv = document.createElement("div");
+      aiDiv.className = "text-slate-200";
+      aiDiv.innerHTML = `<span class="font-bold text-emerald-400">Gemini:</span> ${reply}`;
+      chatBox.appendChild(aiDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // =========================================================================
+    // 9. ГЕНЕРАТОР PINE SCRIPT И ЖУРНАЛ ПРОГНОЗОВ
+    // =========================================================================
+    function buildPineScript() {
+      const sc = DEMO_SCENARIOS[currentPairKey];
+      const ov = currentDemoState ? currentDemoState.overlayData : sc;
+      const f = ov.forecast;
+
+      const levelsCode = (ov.levels || [])
+        .map(l => {
+          const col = l.type === "support" ? "color.new(#22c55e, 0)" : "color.new(#ef4444, 0)";
+          return `    line.new(bar_index - 40, ${l.price}, bar_index + 15, ${l.price}, extend=extend.right, color=${col}, width=2)\n    label.new(bar_index + 5, ${l.price}, "${l.label}", style=label.style_label_left, color=${col}, textcolor=color.white, size=size.small)`;
+        })
+        .join("\n");
+
+      return `//@version=5
+indicator("Gemini AI Web (${sc.instrument} ${sc.timeframe})", overlay=true)
+
+if barstate.islast
+${levelsCode}
+    line.new(bar_index - 35, ${f.entryPrice}, bar_index + 15, ${f.entryPrice}, extend=extend.right, color=color.new(#2dd4bf, 0), style=line.style_dashed, width=2)
+    label.new(bar_index + 5, ${f.entryPrice}, "⚡ Вход: ${f.entryPriceFormatted} (R:R ${f.riskReward})", style=label.style_label_left, color=color.new(#0d9488, 0), textcolor=color.white, size=size.small)
+    line.new(bar_index - 35, ${f.stopLossPrice}, bar_index + 15, ${f.stopLossPrice}, extend=extend.right, color=color.new(#f43f5e, 0), style=line.style_dotted, width=1)
+    label.new(bar_index + 5, ${f.stopLossPrice}, "🛑 SL: ${f.stopLossFormatted}", style=label.style_label_left, color=color.new(#e11d48, 0), textcolor=color.white, size=size.small)
+    line.new(bar_index - 30, ${f.primaryTargetPrice}, bar_index + 15, ${f.primaryTargetPrice}, extend=extend.right, color=color.new(#a855f7, 0), style=line.style_dotted, width=2)
+    label.new(bar_index + 5, ${f.primaryTargetPrice}, "🎯 Цель: ${f.primaryTargetLabel}", style=label.style_label_left, color=color.new(#9333ea, 0), textcolor=color.white, size=size.small)`;
+    }
+
+    function renderJournalTable() {
+      const tbody = document.getElementById("journalTableBody");
+      tbody.innerHTML = "";
+
+      const total = journalEntries.length;
+      const hits = journalEntries.filter(e => e.status === "Сбылся").length;
+      const misses = journalEntries.filter(e => e.status === "Не сбылся").length;
+      const checked = hits + misses;
+      const winrate = checked > 0 ? ((hits / checked) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("journalStatsText").textContent =
+        `Всего прогнозов: ${total} | Проверено: ${checked} | Сбылось: ${hits} | Не сбылось: ${misses} | Точность ИИ: ${winrate}%`;
+
+      journalEntries.forEach(entry => {
+        const tr = document.createElement("tr");
+        const stClass =
+          entry.status === "Сбылся"
+            ? "text-emerald-400 font-bold"
+            : entry.status === "Не сбылся"
+            ? "text-rose-400 font-bold"
+            : "text-amber-400 font-bold";
+
+        tr.innerHTML = `
+          <td class="p-2.5 text-slate-400">${entry.time}</td>
+          <td class="p-2.5 font-bold text-white">${entry.pair}</td>
+          <td class="p-2.5 text-slate-200">${entry.forecast}</td>
+          <td class="p-2.5 text-teal-300 font-semibold">${entry.entryTarget}</td>
+          <td class="p-2.5 text-sky-400">${entry.newsImpact}</td>
+          <td class="p-2.5 ${stClass}">${entry.status}</td>
+          <td class="p-2.5 text-right space-x-1">
+            <button type="button" data-id="${entry.id}" data-act="hit" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold">Сбылся ✅</button>
+            <button type="button" data-id="${entry.id}" data-act="miss" class="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold">Не сбылся ❌</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // 10. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadPersistedState();
+
+      // Сохранение API-ключа
+      const apiInput = document.getElementById("apiKeyInput");
+      apiInput.addEventListener("input", () => {
+        try {
+          localStorage.setItem(STORAGE_KEY_API, apiInput.value.trim());
+        } catch (e) {}
+        document.getElementById("apiModeBadge").textContent = apiInput.value.trim()
+          ? "Режим: Личный API Key"
+          : "Режим: Демо / Авто";
+      });
+
+      document.getElementById("toggleKeyVisBtn").addEventListener("click", () => {
+        apiInput.type = apiInput.type === "password" ? "text" : "password";
+      });
+
+      // Захват экрана
+      document.getElementById("captureScreenBtn").addEventListener("click", startScreenCapture);
+      document.getElementById("stopScreenBtn").addEventListener("click", stopScreenCapture);
+
+      // Переключение демо-пар
+      document.querySelectorAll(".pair-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (isScreenCaptureActive) stopScreenCapture();
+          currentPairKey = btn.dataset.pair;
+          document.querySelectorAll(".pair-btn").forEach(b => {
+            b.className =
+              b.dataset.pair === currentPairKey
+                ? "pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition"
+                : "pair-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition";
+          });
+          showOverlay = true;
+          document.getElementById("showOverlayCheck").checked = true;
+          runDemoAnalysis(false);
+        });
+      });
+
+      // Анализ и очистка
+      document.getElementById("analyzeBtn").addEventListener("click", () => triggerAnalysis(true));
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        showOverlay = false;
+        document.getElementById("showOverlayCheck").checked = false;
+        renderViewport();
+        document.getElementById("statusLabel").textContent = "Прозрачный слой ИИ очищен.";
+      });
+
+      document.getElementById("showOverlayCheck").addEventListener("change", e => {
+        showOverlay = e.target.checked;
+        renderViewport();
+      });
+
+      // Авто-сканирование
+      const updateAutoScan = () => {
+        if (autoScanTimerId) {
+          clearInterval(autoScanTimerId);
+          autoScanTimerId = null;
+        }
+        if (document.getElementById("autoScanCheck").checked) {
+          const sec = Number(document.getElementById("autoScanInterval").value || 30);
+          autoScanTimerId = setInterval(() => triggerAnalysis(false), sec * 1000);
+          document.getElementById("statusLabel").textContent = `🔄 Авто-анализ включён (каждые ${sec} сек).`;
+        }
+      };
+      document.getElementById("autoScanCheck").addEventListener("change", updateAutoScan);
+      document.getElementById("autoScanInterval").addEventListener("change", updateAutoScan);
+
+      // Сохранение стратегии
+      document.getElementById("strategyInput").addEventListener("input", e => {
+        try {
+          localStorage.setItem(STORAGE_KEY_STRATEGY, e.target.value);
+        } catch (err) {}
+        if (!isScreenCaptureActive) runDemoAnalysis(false);
+      });
+
+      // Чат
+      document.getElementById("chatForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = document.getElementById("chatInput");
+        const val = input.value.trim();
+        if (!val) return;
+        input.value = "";
+        handleChatMessage(val);
+      });
+
+      document.querySelectorAll(".quick-prompt-btn").forEach(btn => {
+        btn.addEventListener("click", () => handleChatMessage(btn.dataset.prompt));
+      });
+
+      // Новости LIVE
+      document.getElementById("refreshNewsBtn").addEventListener("click", () => {
+        newsCountdown = 20;
+        refreshLiveNews();
+      });
+
+      setInterval(() => {
+        newsCountdown -= 1;
+        if (newsCountdown <= 0) {
+          newsCountdown = 20;
+          refreshLiveNews();
+        } else {
+          document.getElementById("newsTimerLabel").textContent = `Авто: ${newsCountdown}с`;
+        }
+      }, 1000);
+
+      // Журнал прогнозов
+      document.getElementById("journalModalBtn").addEventListener("click", () => {
+        renderJournalTable();
+        document.getElementById("journalModal").classList.remove("hidden");
+      });
+      document.getElementById("closeJournalBtn").addEventListener("click", () => {
+        document.getElementById("journalModal").classList.add("hidden");
+      });
+      document.getElementById("clearJournalBtn").addEventListener("click", () => {
+        journalEntries = [];
+        saveJournal();
+        renderJournalTable();
+      });
+      document.getElementById("journalTableBody").addEventListener("click", e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const item = journalEntries.find(x => x.id === id);
+        if (item) {
+          item.status = btn.dataset.act === "hit" ? "Сбылся" : "Не сбылся";
+          saveJournal();
+          renderJournalTable();
+        }
+      });
+
+      // Pine Script модальное окно
+      document.getElementById("pineModalBtn").addEventListener("click", () => {
+        document.getElementById("pineCodeArea").value = buildPineScript();
+        document.getElementById("copyConfirmBadge").classList.add("opacity-0");
+        document.getElementById("pineModal").classList.remove("hidden");
+      });
+      document.getElementById("closePineBtn").addEventListener("click", () => {
+        document.getElementById("pineModal").classList.add("hidden");
+      });
+      document.getElementById("copyPineActionBtn").addEventListener("click", () => {
+        const area = document.getElementById("pineCodeArea");
+        area.select();
+        document.execCommand("copy");
+        document.getElementById("copyConfirmBadge").classList.remove("opacity-0");
+      });
+
+      window.addEventListener("resize", resizeCanvases);
+      runDemoAnalysis(false);
+      resizeCanvases();
+    });
+  </script>
+</body>
+</html>
